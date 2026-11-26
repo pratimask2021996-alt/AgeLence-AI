@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgeLens AI</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#090d18;--card:#121a2b;--blue:#5b9cff;--cyan:#4be4ed;--text:#f4f7ff;--muted:#9caec8}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:20px}
+header{text-align:center;padding:22px 10px}
+header h1{font-size:32px;font-weight:800}
+header h1 span{color:var(--cyan)}
+header p{color:var(--muted);margin-top:8px}
+.container{max-width:900px;margin:auto}
+.card{background:var(--card);border:1px solid #26344c;border-radius:20px;padding:22px;margin-bottom:20px}
+.card h2{font-size:20px;margin-bottom:8px}
+.subtitle{color:var(--muted);font-size:14px;margin-bottom:18px}
+.upload-box{border:2px dashed #40506b;border-radius:16px;padding:20px;text-align:center}
+.upload-box input{width:100%;margin-top:18px}
+#preview{display:none;max-width:100%;max-height:350px;margin:20px auto;border-radius:15px;object-fit:contain}
+.buttons{display:flex;gap:10px;margin-top:18px}
+button{flex:1;padding:15px;border:none;border-radius:12px;font-weight:bold;font-size:15px;cursor:pointer}
+.analyze{background:linear-gradient(135deg,#3984ff,#12bcd4);color:white}
+.reset{background:#27344a;color:white}
+button:disabled{opacity:.5}
+.result{text-align:center;padding:25px 10px}
+.age-circle{width:170px;height:170px;margin:25px auto;border-radius:50%;border:7px solid #294b87;background:#101f3d;display:flex;flex-direction:column;justify-content:center;align-items:center;box-shadow:0 0 25px #2563eb22}
+.age-circle strong{font-size:55px;color:var(--cyan)}
+.age-circle span{color:var(--muted);font-size:13px}
+#resultText{color:var(--muted);line-height:1.7;font-size:14px}
+#loading{display:none;color:var(--cyan);margin:18px 0}
+.tip{margin-top:20px;padding:15px;background:#0c2537;border:1px solid #16455b;border-radius:14px;color:#c6d8ec;font-size:13px;line-height:1.6}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px 5px}
+@media(max-width:480px){body{padding:12px}header h1{font-size:27px}.card{padding:17px}}
+</style>
+</head>
+<body>
+<header><h1>AgeLens <span>AI</span></h1><p>AI-powered appearance age estimation</p></header>
+<div class="container">
+  <div class="card">
+    <h2>Face Analyzer</h2><p class="subtitle">Upload a photo containing one clearly visible face.</p>
+    <div class="upload-box">
+      <div id="uploadMessage"><h3>📷 Choose a face photo</h3><p style="margin-top:10px;color:#9caec8">Good lighting and a front-facing photo work best.</p></div>
+      <img id="preview" alt="Uploaded face">
+      <input type="file" id="photoInput" accept="image/*">
+    </div>
+    <div id="loading">Analyzing your photo with AI...</div>
+    <div class="buttons"><button class="reset" id="resetBtn">Reset</button><button class="analyze" id="analyzeBtn">Analyze Face</button></div>
+  </div>
+  <div class="card result">
+    <h2>Estimated Result</h2><p class="subtitle">Estimated appearance age</p>
+    <div class="age-circle"><strong id="ageResult">--</strong><span>years</span></div>
+    <p id="resultText">Your result will appear here after analysis.</p>
+    <div class="tip"><strong>💡 Photo tip</strong><br>Use a clear image, natural lighting, and keep your face visible. Age predictions are approximate and may be inaccurate.</div>
+  </div>
+</div>
+<footer>AgeLens AI · Experimental AI · Appearance age is not actual age</footer>
+<script>
+const photoInput=document.getElementById("photoInput"),preview=document.getElementById("preview"),uploadMessage=document.getElementById("uploadMessage"),analyzeBtn=document.getElementById("analyzeBtn"),resetBtn=document.getElementById("resetBtn"),ageResult=document.getElementById("ageResult"),resultText=document.getElementById("resultText"),loading=document.getElementById("loading");
+let selectedImage=null,currentPreviewURL=null;
+photoInput.addEventListener("change",()=>{
+ const file=photoInput.files[0];if(!file)return;
+ if(!file.type.startsWith("image/")){resultText.textContent="Please select a valid image.";return}
+ selectedImage=file;if(currentPreviewURL)URL.revokeObjectURL(currentPreviewURL);
+ currentPreviewURL=URL.createObjectURL(file);preview.src=currentPreviewURL;preview.style.display="block";uploadMessage.style.display="none";
+ ageResult.textContent="--";resultText.textContent="Photo uploaded. Ready for analysis.";
+});
+analyzeBtn.addEventListener("click",async()=>{
+ if(!selectedImage){resultText.textContent="Please upload a photo first.";return}
+ loading.style.display="block";analyzeBtn.disabled=true;ageResult.textContent="--";resultText.textContent="AI is analyzing your photo...";
+ try{
+  const formData=new FormData();formData.append("image",selectedImage);
+  const response=await fetch("/analyze",{method:"POST",body:formData});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Analysis failed");
+  ageResult.textContent=data.estimated_age;
+  resultText.textContent="Analysis complete. This is an AI estimate of appearance age, not actual age.";
+ }catch(error){ageResult.textContent="--";resultText.textContent=error.message||"Analysis failed. Please try again."}
+ finally{loading.style.display="none";analyzeBtn.disabled=false}
+});
+resetBtn.addEventListener("click",()=>{
+ photoInput.value="";selectedImage=null;if(currentPreviewURL){URL.revokeObjectURL(currentPreviewURL);currentPreviewURL=null}
+ preview.src="";preview.style.display="none";uploadMessage.style.display="block";ageResult.textContent="--";resultText.textContent="Your result will appear here after analysis.";
+ loading.style.display="none";analyzeBtn.disabled=false;
+});
+</script>
+</body>
+</html>
